@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { createContext, useState, useEffect } from 'react';
 import axios from 'axios';
+import { API } from '../api';
 
 export const AuthContext = createContext();
 
@@ -18,13 +19,15 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     const login = async (email, password) => {
-        const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/auth/login`, { email, password });
+        const res = await axios.post(`${API}/api/auth/login`, { email, password });
         setUser(res.data);
         localStorage.setItem('user', JSON.stringify(res.data));
     };
 
-    const register = async (name, email, password, role, otp) => {
-        const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/auth/register`, { name, email, password, role, otp });
+    // role is not sent: the server always creates normal users, and an admin
+    // account is made with the createAdmin script.
+    const register = async (name, email, password, otp) => {
+        const res = await axios.post(`${API}/api/auth/register`, { name, email, password, otp });
         setUser(res.data);
         localStorage.setItem('user', JSON.stringify(res.data));
     };
