@@ -1,34 +1,31 @@
 const { Resend } = require('resend');
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
+// If there is no API key the app still works: emails are printed to the
+// console instead of being sent, and callers get sent: false.
 const sendEmail = async ({ to, subject, html }) => {
     if (!process.env.RESEND_API_KEY) {
-        console.log(`\n\n[DEV MODE] !! RESEND_API_KEY MISSING !!`);
-        console.log(`[DEV MODE] Subject: ${subject}`);
-        console.log(`[DEV MODE] To: ${to}`);
-        console.log(`[DEV MODE] Content: ${html}\n\n`);
-        return { success: true, devMode: true };
+        console.log(`[email skipped] to: ${to} | subject: ${subject}`);
+        return { sent: false, devMode: true };
     }
 
     try {
-        const { data, error } = await resend.emails.send({
+        const resend = new Resend(process.env.RESEND_API_KEY);
+        const { error } = await resend.emails.send({
             from: 'SkyBooker <onboarding@resend.dev>',
-            to: to,
-            subject: subject,
-            html: html
+            to,
+            subject,
+            html
         });
 
         if (error) {
-            console.error(`[ERROR] Resend API error:`, error);
-            return { success: false, error };
+            console.error('[email error]', error);
+            return { sent: false, error };
         }
 
-        console.log(`[SUCCESS] Email sent successfully to: ${to}`, data);
-        return { success: true, data };
+        return { sent: true };
     } catch (error) {
-        console.error(`[ERROR] Failed to send email via Resend:`, error);
-        return { success: false, error };
+        console.error('[email error]', error.message);
+        return { sent: false, error };
     }
 };
 
