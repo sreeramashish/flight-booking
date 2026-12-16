@@ -4,6 +4,7 @@ import { AuthContext } from '../context/AuthContext';
 import { ShieldAlert, PlusCircle, LayoutDashboard, Users, Calendar as CalendarIcon, Ticket, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
+import { API, authHeaders } from '../api';
 
 const Admin = () => {
     const { user } = useContext(AuthContext);
@@ -31,8 +32,8 @@ const Admin = () => {
     useEffect(() => {
         const fetchBookings = async () => {
             try {
-                const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/bookings`, {
-                    headers: { Authorization: `Bearer ${user.token}` }
+                const res = await axios.get(`${API}/api/bookings`, {
+                    headers: authHeaders(user)
                 });
                 setBookings(res.data);
             } catch (_error) {
@@ -56,10 +57,10 @@ const Admin = () => {
     const handleAddFlight = async (e) => {
         e.preventDefault();
         try {
-            await axios.post(`${import.meta.env.VITE_API_URL}/api/flights`, {
+            await axios.post(`${API}/api/flights`, {
                 airlineName, source, destination, departureTime, arrivalTime, price
             }, {
-                headers: { Authorization: `Bearer ${user.token}` }
+                headers: authHeaders(user)
             });
             setMessage('Flight added successfully!');
             setAirlineName(''); setSource(''); setDestination('');
@@ -71,10 +72,10 @@ const Admin = () => {
 
     const cancelBooking = async (bookingId) => {
         try {
-            const url = `${import.meta.env.VITE_API_URL}/api/bookings/cancel/${bookingId}`;
+            const url = `${API}/api/bookings/cancel/${bookingId}`;
             console.log('DEBUG: Admin calling URL:', url);
             await axios.post(url, {}, {
-                headers: { Authorization: `Bearer ${user.token}` }
+                headers: authHeaders(user)
             });
             setBookings(prev => prev.map(b => b._id === bookingId ? { ...b, status: 'Cancelled' } : b));
         } catch (error) {
@@ -84,8 +85,8 @@ const Admin = () => {
 
     const fetchUsers = async () => {
         try {
-            const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/users`, {
-                headers: { Authorization: `Bearer ${user.token}` }
+            const res = await axios.get(`${API}/api/users`, {
+                headers: authHeaders(user)
             });
             setUsers(res.data);
         } catch (error) {
@@ -99,8 +100,8 @@ const Admin = () => {
             return;
         }
         try {
-            await axios.delete(`${import.meta.env.VITE_API_URL}/api/users/${userId}`, {
-                headers: { Authorization: `Bearer ${user.token}` }
+            await axios.delete(`${API}/api/users/${userId}`, {
+                headers: authHeaders(user)
             });
             setUsers(prev => prev.filter(u => u._id !== userId));
             setUserMessage('User deleted and bookings removed successfully.');
@@ -117,7 +118,7 @@ const Admin = () => {
     if (!user || user.role !== 'admin') return null;
 
     return (
-        <div className="pt-24 min-h-screen bg-gray-50 px-4 pb-12">
+        <div className="page-shell">
             <div className="max-w-6xl mx-auto">
                 <div className="flex items-center justify-between mb-8">
                     <div className="flex items-center">
@@ -148,7 +149,7 @@ const Admin = () => {
                 </div>
 
                 {activeTab === 'addFlight' && (
-                    <div className="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 relative overflow-hidden max-w-4xl">
+                    <div className="glass-card relative max-w-4xl overflow-hidden p-8">
                         <div className="absolute top-0 right-0 bg-red-500 text-white px-4 py-1 rounded-bl-xl text-sm font-bold flex items-center">
                             <ShieldAlert size={14} className="mr-1"/> Admin Mode
                         </div>
@@ -158,7 +159,7 @@ const Admin = () => {
                         </h3>
                         
                         {message && (
-                            <div className={`p-4 rounded-xl mb-6 font-medium text-sm ${message.includes('success') ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                            <div className={`mb-6 rounded-xl p-4 text-sm font-medium ${message.includes('success') ? 'bg-sky-50 text-sky-700' : 'bg-rose-50 text-rose-600'}`}>
                                 {message}
                             </div>
                         )}
@@ -200,7 +201,7 @@ const Admin = () => {
                 )}
 
                 {activeTab === 'viewBookings' && (
-                    <div className="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 relative">
+                    <div className="glass-card relative p-8">
                         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
                             <h3 className="text-2xl font-bold text-gray-900 flex items-center">
                                 <Ticket className="mr-3 text-primary-600" /> Platform Reservations
@@ -233,7 +234,7 @@ const Admin = () => {
                                 <tbody>
                                     {filteredBookings.length === 0 ? (
                                         <tr>
-                                            <td colSpan="6" className="p-8 text-center text-gray-500">No bookings found for the selected criteria.</td>
+                                            <td colSpan="5" className="p-8 text-center text-gray-500">No bookings found for the selected criteria.</td>
                                         </tr>
                                     ) : (
                                         filteredBookings.map(booking => (
@@ -252,7 +253,7 @@ const Admin = () => {
                                                 </td>
                                                 <td className="p-4 font-bold text-gray-700">{booking.seatNumber}</td>
                                                 <td className="p-4">
-                                                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${booking.status === 'Confirmed' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                                                    <span className={booking.status === 'Confirmed' ? 'badge-ok' : 'badge-off'}>
                                                         {booking.status}
                                                     </span>
                                                 </td>
@@ -275,7 +276,7 @@ const Admin = () => {
                 )}
 
                 {activeTab === 'manageUsers' && (
-                    <div className="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 relative">
+                    <div className="glass-card relative p-8">
                         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
                             <h3 className="text-2xl font-bold text-gray-900 flex items-center">
                                 <Users className="mr-3 text-primary-600" size={28} /> Manage Users
